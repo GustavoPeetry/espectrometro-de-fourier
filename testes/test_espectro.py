@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from src.espectrometro_x98_v3 import ALTURA_MAX, AnaliseEspectral, autoteste
+from codigo.espectrometro_x98_v3 import ALTURA_MAX, AnaliseEspectral, autoteste
 
 
 class TesteEspectro(unittest.TestCase):
@@ -33,7 +33,7 @@ class TesteEspectro(unittest.TestCase):
         self.assertEqual(alturas[8], 3)
         self.assertAlmostEqual(float(np.sum(ana.energias**2)), .20**2 / 2, places=7)
 
-    def test_filtros_triangular_e_conservacao_em_banda(self):
+    def test_filtros_triangulares_e_conservacao_em_banda(self):
         ana = self.ana
         mascara = (ana.frequencias >= 40) & (ana.frequencias <= 12000)
         self.assertTrue(np.all(ana.filtros[:, ~mascara] == 0))
@@ -100,7 +100,7 @@ class TesteEspectro(unittest.TestCase):
         self.assertGreater(ana.potencia_espectral()[k1], ana.potencia_espectral()[k2])
         np.testing.assert_array_equal(np.argsort(ana.energias)[-4:], [13, 14, 7, 8])
 
-    def test_autoteste_original_sem_hardware(self):
+    def test_autoteste_original_sem_teclado(self):
         autoteste()
 
 

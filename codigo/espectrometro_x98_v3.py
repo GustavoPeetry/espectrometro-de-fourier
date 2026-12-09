@@ -1,15 +1,15 @@
-"""Espectrometro X98 Pro V3 — 19 colunas fisicas, espectro por energia.
+"""Espectrômetro X98 Pro V3 — 19 colunas físicas, espectro por energia.
 
-Instalacao (Windows): pip install numpy hidapi PyAudioWPatch
+Instalação (Windows): python -m pip install -r dependencias.txt
 
 Exemplos:
-  python -m src.espectrometro_x98_v3 --teste
-  python -m src.espectrometro_x98_v3 --demo
-  python -m src.espectrometro_x98_v3 --listar-audio
-  python -m src.espectrometro_x98_v3 --sem-teclado
-  python -m src.espectrometro_x98_v3 --perfil rapido --fft 4096
-  python -m src.espectrometro_x98_v3 --perfil preciso --fft 8192 --cor rainbow
-  python -m src.espectrometro_x98_v3 --cor fixa --rgb 00A0FF
+  python -m codigo.espectrometro_x98_v3 --teste
+  python -m codigo.espectrometro_x98_v3 --demonstracao
+  python -m codigo.espectrometro_x98_v3 --listar-audio
+  python -m codigo.espectrometro_x98_v3 --sem-teclado
+  python -m codigo.espectrometro_x98_v3 --perfil rapido --fft 4096
+  python -m codigo.espectrometro_x98_v3 --perfil preciso --fft 8192 --cor arco-iris
+  python -m codigo.espectrometro_x98_v3 --cor fixa --rgb 00A0FF
 
 Interface HID validada: 3151:5002, interface 2, usage_page FFFF, usage 2.
 O modo 22 usa 0x07 para selecionar o efeito e 0x0D para transmitir alturas de 0 a 6.
@@ -52,7 +52,7 @@ def checksum(dados):
 
 def feature(dados):
     if len(dados) > 64 or any(not 0 <= int(x) <= 255 for x in dados):
-        raise ValueError('Dados de Feature Report invalidos')
+        raise ValueError('Dados inválidos para o relatório HID')
     return bytes([0] + list(dados) + [0] * (64 - len(dados)))
 
 
@@ -60,7 +60,7 @@ def escrever(dev, dados):
     pkt = feature(dados)
     n = dev.send_feature_report(pkt)
     if n != 65:
-        raise RuntimeError(f'Envio HID incompleto: {n}/65')
+        raise RuntimeError(f'Envio HID incompleto ({n} de 65 bytes)')
 
 
 def comando_alturas(alturas):
@@ -75,7 +75,7 @@ def comando_alturas(alturas):
 
 
 def comando_modo(cor, rgb):
-    flag = 0 if cor == 'rainbow' else 4
+    flag = 0 if cor in ('arco-iris', 'rainbow') else 4
     r, g, b = [max(0, min(250, int(v))) for v in rgb]
     base = [0x07, 22, 4, 4, flag, r, g, b]
     return base + [checksum(base)]
@@ -96,7 +96,7 @@ def conectar():
                     and d.get('usage') == USAGE]
     if len(dispositivos) != 1:
         raise RuntimeError(f'Interface HID X98 Pro ausente/ambigua ({len(dispositivos)} encontradas). '
-                           'Use o cabo USB e feche o software oficial.')
+                           'Use o cabo USB e feche o aplicativo do fabricante.')
     dev = hid.device()
     dev.open_path(dispositivos[0]['path'])
     return dev
@@ -110,7 +110,7 @@ def consulta(dev, opcode):
     if resposta and resposta[0] == 0:
         resposta = resposta[1:]
     if len(resposta) < 9 or resposta[0] != opcode:
-        raise RuntimeError(f'Resposta invalida ao comando {opcode:#x}: {resposta[:12]}')
+        raise RuntimeError(f'Resposta inválida ao comando {opcode:#x}: {resposta[:12]}')
     return resposta
 
 
@@ -120,9 +120,9 @@ def conectar_verificado():
         resp = consulta(dev, 0x8F)
         id_atual = int.from_bytes(bytes(resp[1:5]), 'little')
         if id_atual != DEVICE_ID:
-            raise RuntimeError(f'Device ID nao corresponde ao X98 Pro: {id_atual}')
+            raise RuntimeError(f'O identificador {id_atual} não corresponde ao X98 Pro')
         config = consulta(dev, 0x87)[1:8]
-        print(f'[HID] Device ID {id_atual}; configuracao original: {config}')
+        print(f'[HID] Dispositivo {id_atual} com configuração original {config}')
         return dev, config
     except Exception:
         dev.close()
@@ -143,13 +143,13 @@ class AnaliseEspectral:
     def __init__(self, fs, canais=2, fps=30, nfft=8192, fmin=40., fmax=12000.,
                  perfil='preciso', sensibilidade=1.0):
         if fs < 8000 or not 1 <= canais <= 32 or not 10 <= fps <= 60:
-            raise ValueError('Taxa/canais/fps invalidos')
+            raise ValueError('Taxa de amostragem, número de canais ou FPS inválido')
         if nfft not in (2048, 4096, 8192, 16384):
             raise ValueError('FFT deve ser 2048, 4096, 8192 ou 16384')
         if not 20 <= fmin < fmax < fs/2:
-            raise ValueError('Frequencias fora da faixa de Nyquist')
+            raise ValueError('Frequências fora da faixa de Nyquist')
         if perfil not in PERFIS or not 0.25 <= sensibilidade <= 4:
-            raise ValueError('Perfil ou sensibilidade invalido')
+            raise ValueError('Perfil ou sensibilidade inválidos')
         self.fs, self.canais, self.fps, self.nfft = fs, canais, fps, nfft
         self.hop = max(1, round(fs / fps))
         self.dt = self.hop / fs
@@ -166,7 +166,7 @@ class AnaliseEspectral:
         filtros = np.maximum(1 - np.abs(log_centros[:, None] - log_freq[None, :]) / delta, 0)
         filtros[:, (self.frequencias < fmin) | (self.frequencias > fmax)] = 0
         if np.any(filtros.sum(axis=1) < 1e-6):
-            raise ValueError('Resolucao FFT insuficiente para as bandas especificadas')
+            raise ValueError('Resolução da FFT insuficiente para as bandas especificadas')
         self.filtros = filtros.astype(np.float32)
         self.estado = np.zeros(COLUNAS_FISICAS, np.float32)
         self.ref_rms = 1e-6
@@ -198,7 +198,7 @@ class AnaliseEspectral:
         if x.ndim == 1 and self.canais == 1:
             x = x.reshape(-1, 1)
         if x.ndim != 2 or x.shape[1] != self.canais or not np.isfinite(x).all():
-            raise ValueError('Audio deve ser matriz [amostras, canais] finita')
+            raise ValueError('O áudio deve ser uma matriz [amostras, canais] com valores finitos')
         n = len(x)
         if n >= self.nfft:
             self.buffer[:] = x[-self.nfft:]
@@ -234,7 +234,7 @@ class AnaliseEspectral:
 def listar_audio():
     import pyaudiowpatch as pyaudio
     with pyaudio.PyAudio() as pa:
-        print('Dispositivos WASAPI loopback:')
+        print('Dispositivos WASAPI de retorno de áudio:')
         for d in pa.get_loopback_device_info_generator():
             print(f'  {d["index"]:>3}: {d["name"]} ({int(d["defaultSampleRate"])} Hz; '
                   f'{int(d["maxInputChannels"])} canais)')
@@ -245,10 +245,10 @@ def barras(alturas):
     return ''.join(simbolos[int(h)] for h in alturas)
 
 
-def demo():
+def demonstracao():
     fs, fps, nfft = 48000, 30, 8192
     analisador = AnaliseEspectral(fs, 2, fps, nfft)
-    print('[DEMO] Tons puros: 80 Hz, 440 Hz, 3000 Hz; SEM hardware.')
+    print('[DEMONSTRAÇÃO] Tons puros de 80 Hz, 440 Hz e 3000 Hz, sem teclado.')
     n = analisador.hop
     pos = np.arange(n, dtype=np.float64)
     for freq in (80., 440., 3000.):
@@ -258,7 +258,7 @@ def demo():
             x = (0.20 * np.sin(2*np.pi*freq*t)).astype(np.float32)
             h = analisador.analisar(np.column_stack((x, x)))
         c = int(np.argmax(analisador.energias))
-        print(f'[DEMO] {freq:>5.0f} Hz -> coluna {c:02d}, '
+        print(f'[DEMONSTRAÇÃO] {freq:>5.0f} Hz -> coluna {c:02d}, '
               f'centro {analisador.centros[c]:.0f} Hz | {barras(h)}')
 
 
@@ -268,7 +268,7 @@ def autoteste():
     assert p[:8] == [13, 0, 0, 0, 0, 0, 0, 242]
     assert p[8:27] == [6] * 19 and p[27:29] == [0, 0]
     assert len(feature(p)) == 65
-    assert comando_modo('rainbow', (250, 0, 0))[4] == 0
+    assert comando_modo('arco-iris', (250, 0, 0))[4] == 0
     assert comando_modo('fixa', (20, 120, 255))[4:8] == [4, 20, 120, 250]
     assert parse_rgb('#00A0FF') == (0, 160, 255)
 
@@ -279,7 +279,7 @@ def autoteste():
             self.dados.append(bytes(report))
             return len(report)
     dev = Simulado()
-    escrever(dev, comando_modo('rainbow', (250, 0, 0)))
+    escrever(dev, comando_modo('arco-iris', (250, 0, 0)))
     escrever(dev, p)
     assert [r[1] for r in dev.dados] == [7, 13]
     assert all(len(r) == 65 for r in dev.dados)
@@ -302,8 +302,8 @@ def autoteste():
     for _ in range(30):
         saida = ana.analisar(np.zeros((hop, 2), np.float32))
     assert saida.max() == 0, 'Silencio deveria apagar todos os LEDs'
-    print('AUTOTESTE OK: USB 65B, 19+2 colunas, FFT/energia, tons e estereo em contrafase.')
-    print('Nenhum acesso a USB nem a audio do Windows.')
+    print('AUTOTESTE OK: USB 65B, 19+2 colunas, FFT/energia, tons e estéreo em contrafase.')
+    print('Autoteste executado sem acesso ao USB nem ao áudio do Windows.')
 
 
 def executar_audio(args, dev, estado):
@@ -314,18 +314,18 @@ def executar_audio(args, dev, estado):
         else:
             info = pa.get_device_info_by_index(args.dispositivo)
             if not info.get('isLoopbackDevice', False):
-                raise ValueError('O indice informado nao e um dispositivo WASAPI loopback')
+                raise ValueError('O índice informado não corresponde a um dispositivo WASAPI de retorno de áudio')
         fs = int(info['defaultSampleRate'])
         nch = int(info['maxInputChannels'])
         if fs / 2 <= args.fmax:
             raise ValueError(f'fmax={args.fmax} Hz excede Nyquist ({fs/2:.0f} Hz)')
         ana = AnaliseEspectral(fs, nch, args.fps, args.fft,
                               args.fmin, args.fmax, args.perfil, args.sensibilidade)
-        print(f'[AUDIO] {info["name"]}: {fs} Hz / {nch} canais')
-        print(f'[FFT] N={args.fft}, resolucao={fs/args.fft:.2f} Hz, '
+        print(f'[ÁUDIO] {info["name"]}: {fs} Hz / {nch} canais')
+        print(f'[FFT] N={args.fft}, resolução={fs/args.fft:.2f} Hz, '
               f'janela={args.fft/fs*1000:.1f} ms; {args.fps} FPS')
-        print('[MAPA] 19 bandas nos indices 0..18; demais bytes de alturas zerados.')
-        print('[FREQUENCIAS] ' + ' | '.join(f'{i}:{c:.0f}' for i, c in enumerate(ana.centros)))
+        print('[MAPA] 19 bandas nos índices 0..18; demais bytes de alturas zerados.')
+        print('[FREQUÊNCIAS] ' + ' | '.join(f'{i}:{c:.0f}' for i, c in enumerate(ana.centros)))
         print('[INFO] Ctrl+C para parar.')
         with pa.open(format=pyaudio.paInt16, channels=nch, rate=fs,
                      input=True, input_device_index=info['index'],
@@ -361,12 +361,13 @@ def executar_audio(args, dev, estado):
                     relogio, quadros, estouros = agora, 0, 0
 
 
-def main():
-    p = argparse.ArgumentParser(description='Espectrometro X98 Pro V3 (19 bandas fisicas)')
-    p.add_argument('--teste', action='store_true', help='autoteste, sem hardware')
-    p.add_argument('--demo', action='store_true', help='tres tons sinteticos, sem hardware')
-    p.add_argument('--listar-audio', action='store_true', help='listar loopbacks WASAPI')
-    p.add_argument('--sem-teclado', action='store_true', help='analise ao vivo sem HID')
+def principal():
+    p = argparse.ArgumentParser(description='Espectrômetro X98 Pro V3 (19 bandas físicas)')
+    p.add_argument('--teste', action='store_true', help='executar o autoteste sem teclado')
+    p.add_argument('--demonstracao', action='store_true', help='analisar três tons sintéticos sem teclado')
+    p.add_argument('--demo', dest='demonstracao', action='store_true', help=argparse.SUPPRESS)
+    p.add_argument('--listar-audio', action='store_true', help='listar dispositivos WASAPI de retorno de áudio')
+    p.add_argument('--sem-teclado', action='store_true', help='analisar áudio ao vivo sem usar HID')
     p.add_argument('--dispositivo', type=int, default=None)
     p.add_argument('--perfil', choices=tuple(PERFIS), default='preciso')
     p.add_argument('--fps', type=int, default=30)
@@ -374,14 +375,15 @@ def main():
     p.add_argument('--fmin', type=float, default=40.)
     p.add_argument('--fmax', type=float, default=12000.)
     p.add_argument('--sensibilidade', type=float, default=1.)
-    p.add_argument('--cor', choices=('rainbow', 'fixa'), default='rainbow')
+    p.add_argument('--cor', choices=('arco-iris', 'fixa', 'rainbow'),
+                   default='arco-iris', metavar='{arco-iris,fixa}')
     p.add_argument('--rgb', type=parse_rgb, default=(250, 0, 0))
     a = p.parse_args()
     if a.teste:
         autoteste()
         return
-    if a.demo:
-        demo()
+    if a.demonstracao:
+        demonstracao()
         return
     if a.listar_audio:
         listar_audio()
@@ -389,14 +391,14 @@ def main():
     if not (0.25 <= a.sensibilidade <= 4):
         p.error('Sensibilidade: 0.25 a 4')
     if not (20 <= a.fmin < a.fmax):
-        p.error('Faixa de frequencias invalida')
+        p.error('Faixa de frequências inválida')
     dev, backup, estado = None, None, {'modo': False}
     try:
         if not a.sem_teclado:
             dev, backup = conectar_verificado()
         executar_audio(a, dev, estado)
     except KeyboardInterrupt:
-        print('\n[INFO] Interrompido pelo usuario.')
+        print('\n[INFO] Interrompido pelo usuário.')
     finally:
         if dev is not None:
             if estado['modo'] and backup is not None:
@@ -404,17 +406,17 @@ def main():
                     escrever(dev, comando_alturas(np.zeros(COLUNAS_FISICAS, np.uint8)))
                     config = [0x07] + list(backup)
                     escrever(dev, config + [checksum(config)])
-                    print('[HID] Comando de restauracao enviado; confira os LEDs.')
+                    print('[HID] Comando de restauração enviado. Confira os LEDs.')
                 except Exception as exc:
-                    print(f'[AVISO] Nao foi possivel restaurar: {exc}')
-                    print('[AVISO] Reaplique o perfil no software oficial.')
+                    print(f'[AVISO] Falha ao restaurar a configuração ({exc})')
+                    print('[AVISO] Reaplique o perfil no aplicativo do fabricante.')
             dev.close()
-            print('[HID] Conexao fechada.')
+            print('[HID] Conexão fechada.')
 
 
 if __name__ == '__main__':
     try:
-        main()
+        principal()
     except Exception as exc:
         print(f'[ERRO] {exc}', file=sys.stderr)
         sys.exit(1)

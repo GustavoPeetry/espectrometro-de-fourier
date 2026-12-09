@@ -1,4 +1,4 @@
-# Visualizadores de áudio em espetáculos e DJ sets
+# Visualizadores de áudio em espetáculos e apresentações de DJs
 
 *Aplicação da Transformada de Fourier e de equações diferenciais em um teclado RGB*
 
@@ -8,7 +8,7 @@ Esboço para a Entrega 3 de Cálculo 4 · 10 de dezembro de 2026
 
 ## 1. Introdução
 
-Em espetáculos e DJ sets, graves, médios e agudos podem controlar efeitos visuais que mudam com a música. A Parte 1 propôs estudar essa ligação a partir da decomposição de Fourier. A Parte 2 traduziu a proposta em um método computacional. O protótipo em Python aplica o método à iluminação de um teclado Attack Shark X98 Pro, com uma barra para cada faixa espectral. O objetivo deste mini-relatório é mostrar como as frequências do áudio determinam as barras e como a suavização controla sua evolução.
+Em espetáculos e apresentações de DJs, graves, médios e agudos podem controlar efeitos visuais que mudam com a música. A Parte 1 propôs estudar essa ligação a partir da decomposição de Fourier. A Parte 2 traduziu a proposta em um método computacional. O protótipo em Python aplica o método à iluminação de um teclado Attack Shark X98 Pro, com uma barra para cada faixa espectral. O objetivo deste mini-relatório é mostrar como as frequências do áudio determinam as barras e como a suavização controla sua evolução.
 
 ## 2. Modelo matemático
 
@@ -34,18 +34,18 @@ Uma janela de 8192 amostras a 48 kHz cobre 170,67 ms. O programa desloca a janel
 
 Para $x(t)=0{,}20\sin(2\pi\cdot440t)$, a posição na grade da DFT é $440N/f_s\approx75{,}09$. O máximo observado na FFT ocorre no bin 75, cuja frequência é 439,45 Hz. Os centros vizinhos são 367,61 e 504,66 Hz, correspondentes à oitava e à nona colunas. A simulação obtém RMS de 0,09304 e 0,10651. Esses valores correspondem a cerca de 43% e 57% da potência do tom. A verificação de Parseval no trecho janelado apresentou erro relativo de cerca de $1{,}4\times10^{-7}$.
 
-![Senoide, potência espectral e distribuição pelas colunas](../../results/fourier-440hz.png)
+![Senoide, potência espectral e distribuição pelas colunas](../../resultados/fourier-440hz.png)
 
 **Figura 1.** Simulação da senoide de 440 Hz. De cima para baixo, o início do trecho no tempo, a potência em torno do bin de pico e a potência distribuída às 19 colunas. Os marcadores representam a aproximação teórica de uma linha espectral em 440 Hz.
 
-Em um segundo ensaio, o alvo passou de zero para seis. Em 33,33 ms, a equação fornece $6(1-e^{-33{,}33/45})\approx3{,}14$, arredondado para três pelo programa. Após impor alvo zero aos 400 ms, a altura caiu mais lentamente, com constante de 160 ms. [Figura 2 — Resposta temporal simulada](../../results/resposta-temporal.png)
+Em um segundo ensaio, o alvo passou de zero para seis. Em 33,33 ms, a equação fornece $6(1-e^{-33{,}33/45})\approx3{,}14$, arredondado para três pelo programa. Após impor alvo zero aos 400 ms, a altura caiu mais lentamente, com constante de 160 ms. [Figura 2 — Resposta temporal simulada](../../resultados/resposta-temporal.png)
 
 ## 5. Interpretação dos resultados
 
-Uma única nota pode iluminar duas colunas porque o tom cai entre os centros das bandas e recebe pesos em ambas. No teste, a nona coluna recebeu mais potência, mas a diferença de altura pode sumir após o arredondamento. A EDO produz uma subida rápida e uma queda mais gradual. A curva do teste descreve o estado calculado pelo software. Os registros históricos do teclado documentam o funcionamento do transporte e as 19 colunas visíveis em outro ensaio, sem medir a resposta óptica do degrau. [Evidência histórica](../auditoria.md#comunicação-com-o-teclado)
+Uma única nota pode iluminar duas colunas porque o tom cai entre os centros das bandas e recebe pesos em ambas. No teste, a nona coluna recebeu mais potência, mas a diferença de altura pode sumir após o arredondamento. A EDO produz uma subida rápida e uma queda mais gradual. A curva do teste descreve o estado calculado pelo programa. Os registros históricos do teclado documentam o funcionamento do transporte e as 19 colunas visíveis em outro ensaio, sem medir a resposta óptica do degrau. [Evidência histórica](../auditoria.md#comunicação-com-o-teclado)
 
 ## Referências
 
-- PETRY, Gustavo. *Visualizadores de áudio em espetáculos e DJ sets — uma aplicação da Transformada de Fourier e equações diferenciais na arte generativa*. Cálculo 4, UTFPR, Campus Toledo, 2026. [Parte 1](../articles/parte-1.pdf) · [Parte 2](../articles/parte-2.pdf)
+- PETRY, Gustavo. *Visualizadores de áudio em espetáculos e DJ sets — uma aplicação da Transformada de Fourier e equações diferenciais na arte generativa*. Cálculo 4, UTFPR, Campus Toledo, 2026. [Parte 1](../artigos/parte-1.pdf) · [Parte 2](../artigos/parte-2.pdf)
 - NUMPY DEVELOPERS. *Discrete Fourier Transform (numpy.fft)*. NumPy v2.1 Manual, 2024. [Manual](https://numpy.org/doc/2.1/reference/routines.fft.html)
 - NUMPY DEVELOPERS. *numpy.hanning*. NumPy v2.1 Manual, 2024. [Definição da janela](https://numpy.org/doc/2.1/reference/generated/numpy.hanning.html)

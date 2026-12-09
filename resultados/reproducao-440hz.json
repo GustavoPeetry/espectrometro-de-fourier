@@ -1,5 +1,5 @@
 {
-  "tipo": "simulação offline com entrada sintética",
+  "tipo": "simulação com entrada sintética",
   "amostragem_hz": 48000,
   "nfft": 8192,
   "hop_amostras": 1600,

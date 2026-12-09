@@ -11,7 +11,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-from src.espectrometro_x98_v3 import ALTURA_MAX, AnaliseEspectral
+from codigo.espectrometro_x98_v3 import ALTURA_MAX, AnaliseEspectral
 
 
 def experimento_440():
@@ -109,7 +109,7 @@ def salvar_dados(saida, tom, degrau):
     _, tempo, troca, estado, altura_degrau, teorico = degrau
 
     resumo = {
-        'tipo': 'simulação offline com entrada sintética',
+        'tipo': 'simulação com entrada sintética',
         'amostragem_hz': ana.fs,
         'nfft': ana.nfft,
         'hop_amostras': ana.hop,
@@ -157,9 +157,9 @@ def salvar_dados(saida, tom, degrau):
     return resumo
 
 
-def main():
+def principal():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--saida', type=Path, default=Path('results'))
+    parser.add_argument('--saida', type=Path, default=Path('resultados'))
     args = parser.parse_args()
     args.saida.mkdir(parents=True, exist_ok=True)
     tom, degrau = experimento_440(), experimento_degrau()
@@ -169,4 +169,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    principal()
