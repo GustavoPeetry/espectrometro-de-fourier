@@ -3,17 +3,17 @@
 Instalacao (Windows): pip install numpy hidapi PyAudioWPatch
 
 Exemplos:
-  python espectrometro_x98_v3.py --teste
-  python espectrometro_x98_v3.py --demo
-  python espectrometro_x98_v3.py --listar-audio
-  python espectrometro_x98_v3.py --sem-teclado
-  python espectrometro_x98_v3.py --perfil rapido --fft 4096
-  python espectrometro_x98_v3.py --perfil preciso --fft 8192 --cor rainbow
-  python espectrometro_x98_v3.py --cor fixa --rgb 00A0FF
+  python -m src.espectrometro_x98_v3 --teste
+  python -m src.espectrometro_x98_v3 --demo
+  python -m src.espectrometro_x98_v3 --listar-audio
+  python -m src.espectrometro_x98_v3 --sem-teclado
+  python -m src.espectrometro_x98_v3 --perfil rapido --fft 4096
+  python -m src.espectrometro_x98_v3 --perfil preciso --fft 8192 --cor rainbow
+  python -m src.espectrometro_x98_v3 --cor fixa --rgb 00A0FF
 
 Interface HID validada: 3151:5002, interface 2, usage_page FFFF, usage 2.
-O modo 22 usa 0x07 para selecionar o efeito e 0x0D para streaming 21x0..6.
-As colunas 19 e 20 permanecem zeradas (sem resposta fisica no teste).
+O modo 22 usa 0x07 para selecionar o efeito e 0x0D para transmitir alturas de 0 a 6.
+A V3 envia 19 alturas e preenche o restante do relatorio com zeros.
 Nao envia 0x0C nem altera firmware; 0x07 pode persistir preferencias.
 """
 from __future__ import annotations
@@ -70,7 +70,7 @@ def comando_alturas(alturas):
     if (valores < 0).any() or (valores > ALTURA_MAX).any():
         raise ValueError('Alturas devem ficar entre 0 e 6')
     cab = [0x0D, 0, 0, 0, 0, 0, 0]
-    # Firmware espera 21 posicoes; duas ultimas sao sempre zero.
+    # V3 serializa 19 alturas e duas posicoes explicitas zeradas.
     return cab + [checksum(cab)] + valores.tolist() + [0, 0]
 
 
@@ -176,6 +176,23 @@ class AnaliseEspectral:
         self.rms = 0.
         self.energias = np.zeros(COLUNAS_FISICAS, np.float32)
 
+    def potencia_espectral(self):
+        """Potencia unilateral por bin, sem gate e normalizada pela energia de Hann."""
+        fft = np.fft.rfft(self.buffer * self.janela[:, None], axis=0)
+        potencia = np.mean(np.abs(fft)**2, axis=1)
+        # Potencia RMS de um lado do espectro; DC/Nyquist nao duplicados.
+        potencia *= 2.0 / self.norm_potencia
+        potencia[0] *= .5
+        if self.nfft % 2 == 0:
+            potencia[-1] *= .5
+        return potencia
+
+    def atualizar_alturas(self, alvo):
+        """Avanca a resposta de primeira ordem por um quadro e arredonda a saida."""
+        coef = np.where(alvo > self.estado, self.ataque, self.queda)
+        self.estado += coef * (alvo - self.estado)
+        return np.clip(np.rint(self.estado), 0, ALTURA_MAX).astype(np.uint8)
+
     def analisar(self, bloco):
         x = np.asarray(bloco, dtype=np.float32)
         if x.ndim == 1 and self.canais == 1:
@@ -197,13 +214,7 @@ class AnaliseEspectral:
             self.ref_rms *= self.decaimento
             self.energias.fill(0)
         else:
-            fft = np.fft.rfft(self.buffer * self.janela[:, None], axis=0)
-            potencia = np.mean(np.abs(fft)**2, axis=1)
-            # Potencia RMS de um lado do espectro; DC/Nyquist nao duplicados.
-            potencia *= 2.0 / self.norm_potencia
-            potencia[0] *= .5
-            if self.nfft % 2 == 0:
-                potencia[-1] *= .5
+            potencia = self.potencia_espectral()
             bandas_rms = np.sqrt(np.maximum(self.filtros @ potencia, 0))
             self.energias = bandas_rms.astype(np.float32)
             pico = float(np.max(bandas_rms))
@@ -217,9 +228,7 @@ class AnaliseEspectral:
             intensidade[niveis_db < -self.perfil.dinamica_db] = 0
             alvo = ALTURA_MAX * intensidade.astype(np.float32)
 
-        coef = np.where(alvo > self.estado, self.ataque, self.queda)
-        self.estado += coef * (alvo - self.estado)
-        return np.clip(np.rint(self.estado), 0, ALTURA_MAX).astype(np.uint8)
+        return self.atualizar_alturas(alvo)
 
 
 def listar_audio():
@@ -315,7 +324,7 @@ def executar_audio(args, dev, estado):
         print(f'[AUDIO] {info["name"]}: {fs} Hz / {nch} canais')
         print(f'[FFT] N={args.fft}, resolucao={fs/args.fft:.2f} Hz, '
               f'janela={args.fft/fs*1000:.1f} ms; {args.fps} FPS')
-        print('[MAPA] 19 bandas reais nos indices 0..18; 19 e 20 enviados como zero.')
+        print('[MAPA] 19 bandas nos indices 0..18; demais bytes de alturas zerados.')
         print('[FREQUENCIAS] ' + ' | '.join(f'{i}:{c:.0f}' for i, c in enumerate(ana.centros)))
         print('[INFO] Ctrl+C para parar.')
         with pa.open(format=pyaudio.paInt16, channels=nch, rate=fs,
