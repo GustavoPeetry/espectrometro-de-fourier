@@ -1,0 +1,47 @@
+{
+  "tipo": "simulação offline com entrada sintética",
+  "amostragem_hz": 48000,
+  "nfft": 8192,
+  "hop_amostras": 1600,
+  "resolucao_hz": 5.859375,
+  "janela_ms": 170.66666666666666,
+  "fps": 30.0,
+  "colunas": 19,
+  "faixa_hz": [
+    40.0,
+    12000.0
+  ],
+  "dinamica_db": 38.0,
+  "ataque_ms": 45.0,
+  "decaimento_ms": 160.0,
+  "tom_hz": 440,
+  "amplitude_tom": 0.2,
+  "posicao_na_grade": 75.09333333333333,
+  "bin_maximo": 75,
+  "frequencia_do_bin_hz": 439.453125,
+  "rms_colunas_8_e_9": [
+    0.0930391326546669,
+    0.10650689154863358
+  ],
+  "rms_tom_ideal_colunas_8_e_9": [
+    0.09302910564552788,
+    0.10651565848640834
+  ],
+  "pesos_bin_maximo_colunas_8_e_9": [
+    0.4366455078125,
+    0.5633544921875
+  ],
+  "fracao_potencia_colunas_8_e_9": [
+    0.4328140616416931,
+    0.5671859383583069
+  ],
+  "potencia_total_unilateral": 0.01999999733728036,
+  "parseval_energia_tempo_com_hann": 61.432500404207474,
+  "parseval_energia_fft_com_hann": 61.43249182025042,
+  "parseval_erro_relativo": 1.397298986370047e-07,
+  "degrau_primeiro_quadro_ms": 33.333333333333336,
+  "degrau_primeiro_estado_teorico": 3.139436227986181,
+  "degrau_primeiro_estado_v3": 3.1394362449645996,
+  "degrau_primeira_altura_inteira": 3,
+  "degrau_erro_maximo": 2.7528142965138613e-07
+}
