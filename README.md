@@ -1,4 +1,4 @@
-# Fourier RGB Spectrum
+# Espectrômetro de Fourier
 
 Visualizador de espectro de áudio em tempo real que controla 19 colunas de iluminação do teclado Attack Shark X98 Pro. O projeto surgiu em Cálculo 4 para estudar a matemática dos efeitos visuais que reagem à música em espetáculos e sets de DJs.
 
