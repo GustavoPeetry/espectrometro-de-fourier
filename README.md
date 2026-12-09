@@ -1,63 +1,63 @@
 # Fourier RGB Spectrum
 
-A real-time audio spectrum visualizer that drives 19 columns of an Attack Shark X98 Pro keyboard. It grew out of a Calculus IV project on the mathematics behind music-reactive visuals in DJ sets and live shows.
+Visualizador de espectro de áudio em tempo real que controla 19 colunas de iluminação do teclado Attack Shark X98 Pro. O projeto surgiu em Cálculo 4 para estudar a matemática dos efeitos visuais que reagem à música em espetáculos e sets de DJs.
 
-![Simulation of a 440 Hz sine wave, its FFT bins and the power across 19 keyboard columns](results/fourier-440hz.png)
+![Simulação de uma senoide de 440 Hz, dos bins da FFT e da potência distribuída pelas 19 colunas do teclado](results/fourier-440hz.png)
 
-## How it works
+## Como funciona
 
-Windows WASAPI loopback captures system audio. The analyzer applies a Hann window and a real FFT to each channel, then averages the channel powers so that out-of-phase stereo signals still register. A Parseval-based normalization gives one-sided power per bin. Overlapping triangular filters distribute that power across 19 logarithmically spaced bands from 40 Hz to 12 kHz. Band RMS becomes a relative dB level, then a target height from 0 to 6. A first-order differential equation smooths the bars before quantization and optional USB HID output.
+O loopback WASAPI do Windows captura o áudio do sistema. O analisador aplica uma janela de Hann e calcula a FFT real de cada canal. Em seguida, calcula a média das potências para preservar sinais estéreo em contrafase. A normalização baseada na Identidade de Parseval fornece a potência unilateral por bin. Filtros triangulares sobrepostos distribuem essa potência por 19 bandas com centros espaçados em escala logarítmica, de 40 Hz a 12 kHz. O valor eficaz (RMS) de cada banda é convertido em um nível relativo em decibéis e, em seguida, em uma altura-alvo de 0 a 6. Uma equação diferencial de primeira ordem suaviza as alturas antes da quantização e do envio opcional via USB HID.
 
-The reference setup uses 48 kHz, an 8,192-sample window (170.67 ms), a 1,600-sample hop (30 updates per second), and a 5.86 Hz bin spacing. The default profile uses a 38 dB display range with 45 ms attack and 160 ms decay.
+A configuração de referência usa 48 kHz, uma janela de 8.192 amostras (170,67 ms), um deslocamento de 1.600 amostras (30 atualizações por segundo) e um espaçamento de 5,86 Hz entre bins. O perfil padrão tem faixa dinâmica de 38 dB, ataque de 45 ms e decaimento de 160 ms.
 
-## Run the simulation
+## Executar a simulação
 
-Use Python 3.14 and run from the repository root. Installation and execution were verified on Windows x64. The synthetic paths only use NumPy and Matplotlib and require neither an audio input nor a keyboard.
+Use Python 3.14 e rode os comandos na raiz do repositório. A instalação e a execução foram verificadas no Windows x64. As simulações com sinais sintéticos usam apenas NumPy e Matplotlib e dispensam a entrada de áudio e o teclado.
 
 ~~~sh
 python -m venv .venv
-# Activate the environment in PowerShell:
+# Ative o ambiente no PowerShell:
 .venv\Scripts\Activate.ps1
-# On macOS/Linux: source .venv/bin/activate
+# No macOS ou Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m src.espectrometro_x98_v3 --demo
 python -m unittest discover -s tests -v
 python -m examples.reproduzir_artigo --saida results
 ~~~
 
-The terminal demo analyzes 80, 440 and 3,000 Hz. The reproduction generates the figures, CSVs and JSON in [results](results/README.md).
+A demonstração no terminal analisa tons de 80, 440 e 3.000 Hz. O script de reprodução gera os gráficos e os arquivos CSV e JSON na pasta [results](results/README.md).
 
-| Check | Offline result |
+| Checagem | Resultado offline |
 | --- | --- |
-| 440 Hz, amplitude 0.20 | Peak at bin 75 (439.453 Hz) |
-| Physical columns 8 and 9 | RMS 0.09304 and 0.10651, respectively |
-| First frame after the target goes from 0 to 6 | State 3.1394 at 33.33 ms, integer height 3 |
-| Parseval on the Hann-windowed test signal | Relative error about 1.4 × 10⁻⁷ |
+| Tom de 440 Hz com amplitude 0,20 | Pico no bin 75 (439,453 Hz) |
+| Colunas físicas 8 e 9 | RMS de 0,09304 e 0,10651, respectivamente |
+| Primeiro quadro após o alvo passar de 0 para 6 | Estado de 3,1394 após 33,33 ms, com altura inteira de 3 |
+| Parseval no sinal com janela de Hann | Erro relativo de aproximadamente 1,4 × 10⁻⁷ |
 
-## Live audio and keyboard
+## Áudio ao vivo e teclado
 
-Run these commands on Windows. The analyzer uses the selected endpoint's sample rate and channel count. For the reference setup, set that endpoint to 48 kHz.
+Execute estes comandos no Windows. O analisador usa a taxa de amostragem e o número de canais do dispositivo de áudio selecionado. Para reproduzir a configuração de referência, ajuste esse dispositivo para 48 kHz.
 
 ~~~sh
 python -m src.espectrometro_x98_v3 --listar-audio
 python -m src.espectrometro_x98_v3 --sem-teclado
 ~~~
 
-The physical demo targets the **Attack Shark X98 Pro** over a USB data cable, on the interface identified by VID:PID `3151:5002` and device ID `2934`. Close the vendor app before opening the device. The keyboard command below selects music mode 22 and sends heights. The mode change can persist as a lighting preference. On normal exit, the program attempts to restore the previous lighting configuration.
+A demonstração física usa o **Attack Shark X98 Pro** conectado por um cabo USB de dados, na interface identificada pelo VID:PID `3151:5002` e pelo ID de dispositivo `2934`. Feche o aplicativo do fabricante antes de iniciar. O comando abaixo seleciona o modo musical 22 e envia as alturas das barras. A mudança de modo pode ficar salva como preferência de iluminação. Ao encerrar normalmente, o programa tenta restaurar a configuração anterior.
 
 ~~~sh
 python -m src.espectrometro_x98_v3 --perfil preciso --fft 8192 --cor rainbow
 ~~~
 
-Other keyboard models, revisions and wireless modes are unverified. The keyboard mode renders height bars with its built-in color effect. The values are relative audio levels, and the 30 FPS figure describes the reference audio hop. The historical USB capture concerns the earlier vendor-app experiment. This consolidation verified the analyzer and HID framing offline.
+A compatibilidade com outros modelos, revisões e modos sem fio segue sem verificação. O modo musical do teclado exibe as barras com seu próprio efeito de cores. As alturas representam níveis relativos de áudio, e os 30 FPS correspondem ao deslocamento da janela na configuração de referência. A captura USB histórica vem de um ensaio anterior com o aplicativo do fabricante. O analisador e o formato dos relatórios HID foram verificados offline nesta consolidação.
 
-## Project materials
+## Materiais do projeto
 
-- [Parts 1 and 2 of the article](docs/articles/README.md)
-- [Mathematical model and implementation comparison](docs/modelo-e-implementacao.md)
-- [Hardware notes, source audit and dependency terms](docs/auditoria.md)
-- [Results and figure captions](results/README.md)
-- [Delivery 3 draft and supporting materials](docs/entrega-3/README.md)
-- [Earlier two-tone Fourier demo](assets/legacy-fourier-demo.png)
+- [Partes 1 e 2 do artigo](docs/articles/README.md)
+- [Modelo matemático e comparação com a implementação](docs/modelo-e-implementacao.md)
+- [Notas sobre o hardware, auditoria dos arquivos e licenças das dependências](docs/auditoria.md)
+- [Resultados e legendas dos gráficos](results/README.md)
+- [Esboço e materiais de apoio da Entrega 3](docs/entrega-3/README.md)
+- [Demonstração anterior de Fourier com dois tons](assets/legacy-fourier-demo.png)
 
-**Gustavo Petry** · Computer Engineering · UTFPR, Toledo Campus
+**Gustavo Petry** · Engenharia de Computação · UTFPR, Campus Toledo
