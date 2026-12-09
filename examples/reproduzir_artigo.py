@@ -141,7 +141,7 @@ def salvar_dados(saida, tom, degrau):
         'degrau_erro_maximo': float(np.max(np.abs(estado - teorico))),
     }
     (saida / 'reproducao-440hz.json').write_text(
-        json.dumps(resumo, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
+        json.dumps(resumo, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n'
     )
     with (saida / 'bandas-440hz.csv').open('w', newline='', encoding='utf-8') as arq:
         dados = csv.writer(arq, lineterminator='\n')
