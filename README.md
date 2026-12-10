@@ -4,6 +4,14 @@ Visualizador de espectro de áudio em tempo real que controla 19 colunas de ilum
 
 ![Simulação de uma senoide de 440 Hz, dos bins da FFT e da potência distribuída pelas 19 colunas do teclado](resultados/fourier-440hz.png)
 
+## Demonstração prática
+
+[![Colunas RGB do Attack Shark X98 Pro durante a execução do AudioPlus](recursos/demonstracao-espectrometro-fourier.jpg)](https://github.com/GustavoPeetry/espectrometro-de-fourier/releases/download/demonstracao-pratica/demonstracao-espectrometro-fourier.mp4)
+
+[Assistir à demonstração completa (MP4, 46 s, sem áudio)](https://github.com/GustavoPeetry/espectrometro-de-fourier/releases/download/demonstracao-pratica/demonstracao-espectrometro-fourier.mp4)
+
+O registro de Gustavo Petry mostra o teclado físico enquanto as barras do terminal e a iluminação das teclas variam durante a reprodução de música. O comando visível na gravação identifica o **AudioPlus**, versão anterior à V3. O vídeo mostra a resposta qualitativa do teclado. Os gráficos e os testes da V3 usam sinais sintéticos.
+
 ## Como funciona
 
 O WASAPI do Windows captura o áudio reproduzido pelo sistema por meio do retorno de áudio (loopback). O analisador aplica uma janela de Hann e calcula a FFT real de cada canal. Em seguida, calcula a média das potências para preservar sinais estéreo em contrafase. A normalização baseada na Identidade de Parseval fornece a potência unilateral por bin. Filtros triangulares sobrepostos distribuem essa potência por 19 bandas com centros espaçados em escala logarítmica, de 40 Hz a 12 kHz. O valor eficaz (RMS) de cada banda é convertido em um nível relativo em decibéis e, em seguida, em uma altura-alvo de 0 a 6. Uma equação diferencial de primeira ordem suaviza as alturas antes da quantização e do envio opcional via USB HID.
